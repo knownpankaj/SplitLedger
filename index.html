@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitLedger — Group Expense &amp; Settlement Tracker</title>
+  <style>
+    :root {
+      --navy: #0F294A;
+      --primary: #2563EB;
+      --soft: #EFF6FF;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --green: #059669;
+      --green-bg: #ECFDF5;
+      --red: #DC2626;
+      --red-bg: #FEF2F2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 16px 48px;
+    }
+    .container { max-width: 780px; margin: 0 auto; }
+    .banner {
+      background: linear-gradient(135deg, var(--navy), var(--primary));
+      color: #fff;
+      border-radius: 18px;
+      padding: 26px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 25px rgba(37,99,235,0.16);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.16);
+      color: #DBEAFE;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .banner h1 { font-size: 26px; font-weight: 800; margin-bottom: 4px; }
+    .banner p { color: #DBEAFE; font-size: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(15,23,42,0.04);
+    }
+    .card h2 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--primary);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .kpi .lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi .val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-outline {
+      background: #fff;
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .row:last-child { border-bottom: none; }
+    .pos { color: var(--green); font-weight: 800; }
+    .neg { color: var(--red); font-weight: 800; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .code-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      background: var(--soft);
+      color: var(--navy);
+      padding: 12px 18px;
+      border-radius: 12px;
+      display: inline-block;
+      margin: 10px 0 14px;
+    }
+    .hidden { display: none; }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pill-green { background: var(--green-bg); color: var(--green); }
+    .pill-red { background: var(--red-bg); color: var(--red); }
+    footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- MODE 1: JOIN DEEP LINK -->
+    <div id="join-view" class="hidden">
+      <div class="banner">
+        <span class="badge">GROUP INVITATION</span>
+        <h1>Join Group on SplitLedger</h1>
+        <p>Open directly in the SplitLedger Android app to sync bills &amp; settlements.</p>
+      </div>
+      <div class="card" style="text-align:center;">
+        <p class="muted">Invite Code</p>
+        <div id="join-code-display" class="code-box">------</div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:6px;">
+          <a id="open-app-btn" class="btn" href="#">Open in SplitLedger App</a>
+          <button class="btn btn-outline" onclick="copyJoinCode()">Copy Code</button>
+          <a id="view-web-summary-btn" class="btn btn-outline" href="#">View Balances in Browser</a>
+        </div>
+        <p class="muted" style="margin-top:14px;">If the app does not open automatically, copy the code above and paste it in <strong>Home &rarr; Join Code</strong>.</p>
+      </div>
+    </div>
+
+    <!-- MODE 2: READ-ONLY WEB SUMMARY -->
+    <div id="summary-view" class="hidden">
+      <div class="banner">
+        <span class="badge">LIVE READ-ONLY SUMMARY</span>
+        <h1 id="sum-title">Loading group...</h1>
+        <p id="sum-subtitle">Fetching latest synced expenses from SplitLedger...</p>
+      </div>
+      <div id="sum-error" class="card hidden" style="color:var(--red); font-weight:600;"></div>
+      <div id="sum-content" class="hidden">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="lbl">Total Spend</div><div class="val" id="kpi-spend">₹0</div></div>
+          <div class="kpi" style="border-top-color:var(--green);"><div class="lbl">Total Settled</div><div class="val" id="kpi-settled">₹0</div></div>
+          <div class="kpi" style="border-top-color:var(--red);"><div class="lbl">Pending to Settle</div><div class="val" id="kpi-pending">₹0</div></div>
+          <div class="kpi" style="border-top-color:var(--navy);"><div class="lbl">Bills / Members</div><div class="val" id="kpi-counts">0 / 0</div></div>
+        </div>
+
+        <div class="card">
+          <h2>Simplified Transfers to Settle <span id="sum-status-pill" class="pill pill-green">Settled</span></h2>
+          <div id="sum-transfers"></div>
+        </div>
+
+        <div class="card">
+          <h2>Member Balances</h2>
+          <div id="sum-members"></div>
+        </div>
+
+        <div class="card">
+          <h2>Recent Expenses</h2>
+          <div id="sum-expenses"></div>
+        </div>
+
+        <div style="text-align:center; margin-top:10px;">
+          <a id="sum-join-app-btn" class="btn" href="#">Open &amp; Sync in SplitLedger App</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE 3: DEFAULT HOME PAGE & PRIVACY POLICY (Keeps Google OAuth Branding Valid) -->
+    <div id="home-view">
+      <div class="banner">
+        <span class="badge">SPLITLEDGER ANDROID APP</span>
+        <h1>SplitLedger</h1>
+        <p>Clean, effortless group expense tracking, debt simplification, and one-tap UPI settlements.</p>
+      </div>
+      <div class="card">
+        <h2>About SplitLedger</h2>
+        <p class="muted">
+          SplitLedger helps friends, families, and travel groups log shared expenses, split bills equally or by exact/percentage shares, simplify group debts into the minimum number of transfers, and export clean PDF/CSV statements.
+        </p>
+      </div>
+      <div class="card">
+        <h2>Privacy Policy</h2>
+        <p class="muted">
+          SplitLedger uses your Google Account (name and email address) solely for authentication and syncing your shared expense groups securely via Supabase. We do not sell, rent, or share your personal information with third parties. You may sign out or request deletion of your account data at any time by contacting the developer.
+        </p>
+      </div>
+    </div>
+
+    <footer>SplitLedger &middot; Minimalist Group Expense &amp; Settlement Tracker</footer>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://thmoveybyfsgovmpflwn.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_zjef4UvCnrAQd9OetrNmKw_ZE4gRGZd";
+
+    const params = new URLSearchParams(window.location.search);
+    const joinCode = (params.get("join") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const summaryCode = (params.get("summary") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+    function fmtMoney(v) {
+      return "₹" + Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function copyJoinCode() {
+      navigator.clipboard?.writeText(joinCode);
+      alert("Invite code " + joinCode + " copied!");
+    }
+
+    if (joinCode) {
+      document.getElementById("home-view").classList.add("hidden");
+      document.getElementById("join-view").classList.remove("hidden");
+      document.getElementById("join-code-display").textContent = joinCode;
+      document.getElementById("open-app-btn").href = "splitledger://join/" + encodeURIComponent(joinCode);
+      document.getElementById("view-web-summary-btn").href = "?summary=" + encodeURIComponent(joinCode);
+    } else if (summaryCode) {
+      document.getElementById("home-view").classList.add("hidden");
+      document.getElementById("summary-view").classList.remove("hidden");
+      document.getElementById("sum-join-app-btn").href = "splitledger://join/" + encodeURIComponent(summaryCode);
+      loadPublicSummary(summaryCode);
+    }
+
+    async function loadPublicSummary(code) {
+      try {
+        const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/get_public_group_summary", {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_ANON_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ p_invite_code: code })
+        });
+        if (!res.ok) throw new Error("Could not load summary (HTTP " + res.status + "). Ensure the SQL function is installed in Supabase.");
+        const data = await res.json();
+        if (!data || !data.group) throw new Error("No group found for invite code: " + code);
+
+        const g = data.group;
+        const members = data.members || [];
+        const expenses = data.expenses || [];
+        const payments = data.payments || [];
+
+        const memberMap = {};
+        const bal = {};
+        const paidMap = {};
+        const shareMap = {};
+        members.forEach(m => { memberMap[m.id] = m; bal[m.id] = 0; paidMap[m.id] = 0; shareMap[m.id] = 0; });
+
+        let totalSpend = 0;
+        expenses.forEach(e => {
+          const amt = Number(e.amount || 0);
+          totalSpend += amt;
+          bal[e.paid_by_id] = (bal[e.paid_by_id] || 0) + amt;
+          paidMap[e.paid_by_id] = (paidMap[e.paid_by_id] || 0) + amt;
+          Object.entries(e.splits || {}).forEach(([mid, share]) => {
+            const s = Number(share || 0);
+            bal[mid] = (bal[mid] || 0) - s;
+            shareMap[mid] = (shareMap[mid] || 0) + s;
+          });
+        });
+
+        let totalSettled = 0;
+        payments.forEach(p => {
+          const amt = Number(p.amount || 0);
+          totalSettled += amt;
+          bal[p.from_member_id] = (bal[p.from_member_id] || 0) + amt;
+          bal[p.to_member_id] = (bal[p.to_member_id] || 0) - amt;
+        });
+
+        // Simplify debts (greedy matching identical to TransactionOptimizer)
+        const creditors = Object.entries(bal).filter(([,v]) => v > 0.01).map(([id,v]) => ({id, v})).sort((a,b) => b.v - a.v);
+        const debtors = Object.entries(bal).filter(([,v]) => v < -0.01).map(([id,v]) => ({id, v})).sort((a,b) => a.v - b.v);
+        const transfers = [];
+        let ci = 0, di = 0;
+        while (ci < creditors.length && di < debtors.length) {
+          const c = creditors[ci], d = debtors[di];
+          const amt = Math.min(c.v, Math.abs(d.v));
+          if (amt > 0.01) transfers.push({ from: d.id, to: c.id, amount: amt });
+          c.v -= amt; d.v += amt;
+          if (c.v <= 0.01) ci++;
+          if (Math.abs(d.v) <= 0.01) di++;
+        }
+        const pendingTotal = transfers.reduce((s, t) => s + t.amount, 0);
+
+        document.getElementById("sum-title").textContent = g.name;
+        document.getElementById("sum-subtitle").textContent = (g.description ? g.description + " · " : "") + "Code: " + g.invite_code;
+        document.getElementById("kpi-spend").textContent = fmtMoney(totalSpend);
+        document.getElementById("kpi-settled").textContent = fmtMoney(totalSettled);
+        document.getElementById("kpi-pending").textContent = fmtMoney(pendingTotal);
+        document.getElementById("kpi-counts").textContent = expenses.length + " / " + members.length;
+
+        const pill = document.getElementById("sum-status-pill");
+        if (transfers.length === 0) {
+          pill.textContent = "All Settled";
+          pill.className = "pill pill-green";
+          document.getElementById("sum-transfers").innerHTML = '<p class="pos">Everyone is completely squared up!</p>';
+        } else {
+          pill.textContent = transfers.length + " Pending";
+          pill.className = "pill pill-red";
+          document.getElementById("sum-transfers").innerHTML = transfers.map(t => {
+            const fn = memberMap[t.from]?.name || "Member";
+            const tm = memberMap[t.to];
+            const tn = tm?.name || "Member";
+            const upi = tm?.upi_id ? ' <span class="muted">(UPI: ' + escapeHtml(tm.upi_id) + ')</span>' : '';
+            return '<div class="row"><div><span class="neg">' + escapeHtml(fn) + '</span> &rarr; <span class="pos">' + escapeHtml(tn) + '</span>' + upi + '</div><div style="font-weight:800;">' + fmtMoney(t.amount) + '</div></div>';
+          }).join("");
+        }
+
+        document.getElementById("sum-members").innerHTML = members.map(m => {
+          const b = bal[m.id] || 0;
+          const cls = b > 0.01 ? "pos" : (b < -0.01 ? "neg" : "muted");
+          const bTxt = b > 0.01 ? "+" + fmtMoney(b) : (b < -0.01 ? "-" + fmtMoney(Math.abs(b)) : "Settled");
+          return '<div class="row"><div><strong>' + escapeHtml(m.name) + '</strong><div class="muted">Paid ' + fmtMoney(paidMap[m.id]) + ' · Share ' + fmtMoney(shareMap[m.id]) + '</div></div><div class="' + cls + '">' + bTxt + '</div></div>';
+        }).join("");
+
+        document.getElementById("sum-expenses").innerHTML = expenses.length === 0
+          ? '<p class="muted">No expenses logged yet.</p>'
+          : expenses.slice(0, 30).map(e => {
+              const dt = new Date(Number(e.created_at)).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+              return '<div class="row"><div><strong>' + escapeHtml(e.title) + '</strong><div class="muted">Paid by ' + escapeHtml(e.paid_by_name) + ' · ' + dt + '</div></div><div style="font-weight:800;">' + fmtMoney(e.amount) + '</div></div>';
+            }).join("");
+
+        document.getElementById("sum-content").classList.remove("hidden");
+      } catch (err) {
+        const el = document.getElementById("sum-error");
+        el.textContent = err.message || "Failed to load group summary.";
+        el.classList.remove("hidden");
+      }
+    }
+  </script>
+</body>
+</html>

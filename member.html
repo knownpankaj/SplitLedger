@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Join on SplitLedger</title>
+<style>
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f3f5fb;color:#1f2a44;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+  .card{background:#fff;max-width:420px;width:100%;border-radius:20px;padding:28px 22px;box-shadow:0 6px 24px rgba(31,58,104,.12);text-align:center}
+  h1{font-size:22px;margin:0 0 10px}
+  p{font-size:15px;line-height:1.5;margin:10px 0}
+  .btn{display:block;margin:20px 0 6px;padding:15px;border-radius:14px;background:#2f6fed;color:#fff;font-weight:bold;font-size:17px;text-decoration:none}
+  .small{font-size:13px;color:#5b6784}
+  details{text-align:left;margin-top:16px;font-size:14px;color:#33415f}
+  summary{cursor:pointer;font-weight:bold}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>You are invited to SplitLedger</h1>
+  <p id="msg">Someone added you as a member and made a personal link for you. Tap the button to take your place. Your expenses are already there.</p>
+  <a id="open" class="btn" href="#">Open in SplitLedger</a>
+  <p class="small" id="note">The link works once and expires in 14 days. You need the SplitLedger app (latest version) and an account.</p>
+  <p id="bad" hidden>This link looks incomplete. Please ask for a new one.</p>
+  <details id="help">
+    <summary>The button does nothing?</summary>
+    <p>1. Install or update SplitLedger from the latest release: <a href="https://github.com/knownpankaj/SplitLedger/releases/latest">download page</a>.<br>
+       2. Open this page again in Chrome and tap the button.<br>
+       3. If the phone asks which app to use, choose SplitLedger.</p>
+  </details>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(window.location.search);
+  var t = String(q.get('member') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  var btn = document.getElementById('open');
+  if (t.length < 24 || t.length > 64) {
+    btn.hidden = true;
+    document.getElementById('msg').hidden = true;
+    document.getElementById('note').hidden = true;
+    document.getElementById('bad').hidden = false;
+    return;
+  }
+  var android = /android/i.test(navigator.userAgent);
+  if (android) {
+    var fallback = encodeURIComponent('https://github.com/knownpankaj/SplitLedger/releases/latest');
+    btn.href = 'intent://member/' + t + '#Intent;scheme=splitledger;S.browser_fallback_url=' + fallback + ';end';
+  } else {
+    btn.href = 'splitledger://member/' + t;
+  }
+})();
+</script>
+</body>
+</html>

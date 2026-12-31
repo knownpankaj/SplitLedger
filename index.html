@@ -96,16 +96,30 @@
       <div class="banner">
         <span class="badge">INVITATION</span>
         <h1>Join on SplitLedger</h1>
-        <p>Open the invite in the SplitLedger Android app to see bills and settlements.</p>
+        <p>Open the invite in the SplitLedger Android app, or in the web version.</p>
       </div>
       <div class="card" style="text-align:center;">
         <p class="muted">Invite Code</p>
         <div id="join-code-display" class="code-box">------</div>
         <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:6px;">
           <a id="open-app-btn" class="btn" href="#">Open in SplitLedger App</a>
+          <a id="open-web-btn" class="btn btn-outline" href="#">Open in web</a>
           <button class="btn btn-outline" onclick="copyJoinCode()">Copy Code</button>
         </div>
         <p class="muted" style="margin-top:14px;">If the app does not open automatically, copy the code above and paste it in <strong>Home &rarr; Join Code</strong>.</p>
+      </div>
+    </div>
+
+    <!-- UNSUBSCRIBE FROM THE MONTHLY EMAIL -->
+    <div id="unsub-view" class="hidden">
+      <div class="banner">
+        <span class="badge">EMAIL SETTINGS</span>
+        <h1>Monthly dues email</h1>
+        <p>SplitLedger</p>
+      </div>
+      <div class="card" style="text-align:center;">
+        <p id="unsub-text" style="margin-bottom:14px;">Stop the monthly SplitLedger email?</p>
+        <button id="unsub-btn" class="btn">Stop the emails</button>
       </div>
     </div>
 
@@ -128,7 +142,7 @@
         <ul class="muted">
           <li><strong>Account:</strong> your name and email address, from Google sign-in or your email account, and your mobile number if you add it.</li>
           <li><strong>What you enter:</strong> expenses, settlements, members, UPI IDs, receipt photos and pictures. Members of the same group, trip, event or Kitty can see what belongs to it, including your name and profile photo.</li>
-          <li><strong>Problem reports:</strong> only when you send one. It carries your message, app version, phone model and Android version. After a crash you are asked first; the technical note says where the app stopped.</li>
+          <li><strong>Problem reports:</strong> only when you send one. It carries your message, app version, phone model and Android version (from the web version: your browser type). After a crash you are asked first; the technical note says where the app stopped.</li>
           <li><strong>Monthly dues email:</strong> off unless you switch it on in App settings. On the 5th it shows what you owe and are owed, with last month's entries that involve you. Each email has an unsubscribe link. It is sent through Google's mail service.</li>
         </ul>
         <p class="muted" style="margin-top:10px;">Your information is not sold or rented. You may sign out, or ask for your account and its data to be deleted, by contacting the developer or sending a report from the app.</p>
@@ -140,18 +154,61 @@
 
   <script>
     const params = new URLSearchParams(window.location.search);
-    const joinCode = (params.get("join") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const tripCode = (params.get("jointrip") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const joinCode = tripCode || (params.get("join") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 
     function copyJoinCode() {
       navigator.clipboard?.writeText(joinCode);
       alert("Invite code " + joinCode + " copied!");
     }
 
-    if (joinCode) {
+    // Only these two projects may be called, and only with a public key.
+    const PROJECTS = ["thmoveybyfsgovmpflwn", "fgcwzmzmgtfcqpatrqtx"];
+    const token = params.get("unsub") || "";
+    const project = params.get("db") || "";
+    const key = params.get("k") || "";
+
+    function setUpUnsubscribe() {
+      document.getElementById("home-view").classList.add("hidden");
+      document.getElementById("unsub-view").classList.remove("hidden");
+      const text = document.getElementById("unsub-text");
+      const button = document.getElementById("unsub-btn");
+      const valid = /^[0-9a-fA-F-]{36}$/.test(token) && PROJECTS.includes(project)
+        && /^(sb_publishable_[\w-]+|eyJ[\w-]+\.[\w-]+\.[\w-]+)$/.test(key);
+      if (!valid) {
+        text.textContent = "This link is not complete. You can switch the email off in the app settings.";
+        button.classList.add("hidden");
+        return;
+      }
+      // A button, so that mail scanners which open links cannot switch anyone off.
+      button.onclick = async () => {
+        button.disabled = true;
+        try {
+          const res = await fetch("https://" + project + ".supabase.co/rest/v1/rpc/mail_unsubscribe", {
+            method: "POST",
+            headers: { "apikey": key, "Content-Type": "application/json" },
+            body: JSON.stringify({ p_token: token })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const done = await res.json();
+          text.textContent = done ? "Done. You will not get the monthly email. You can switch it on again in the app."
+                                  : "This link is no longer valid.";
+          button.classList.add("hidden");
+        } catch (e) {
+          text.textContent = "That did not work. Check your internet connection and try again.";
+          button.disabled = false;
+        }
+      };
+    }
+
+    if (token) {
+      setUpUnsubscribe();
+    } else if (joinCode) {
       document.getElementById("home-view").classList.add("hidden");
       document.getElementById("join-view").classList.remove("hidden");
       document.getElementById("join-code-display").textContent = joinCode;
-      document.getElementById("open-app-btn").href = "splitledger://join/" + encodeURIComponent(joinCode);
+      document.getElementById("open-app-btn").href = "splitledger://" + (tripCode ? "join-trip/" : "join/") + encodeURIComponent(joinCode);
+      document.getElementById("open-web-btn").href = "https://app.splitledger.workers.dev/?" + (tripCode ? "jointrip=" : "join=") + encodeURIComponent(joinCode);
     }
   </script>
 </body>

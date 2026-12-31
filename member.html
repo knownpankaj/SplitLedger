@@ -22,7 +22,8 @@
   <h1>You are invited to SplitLedger</h1>
   <p id="msg">Someone added you as a member and made a personal link for you. Tap the button to take your place. Your expenses are already there.</p>
   <a id="open" class="btn" href="#">Open in SplitLedger</a>
-  <p class="small" id="note">The link works once and expires in 14 days. You need the SplitLedger app (latest version) and an account.</p>
+  <p><a id="web" href="#">Open in web instead</a></p>
+  <p class="small" id="note">The link works once and expires in 14 days. You need the SplitLedger app (latest version) or the web version, and an account.</p>
   <p id="bad" hidden>This link looks incomplete. Please ask for a new one.</p>
   <details id="help">
     <summary>The button does nothing?</summary>
@@ -38,11 +39,13 @@
   var btn = document.getElementById('open');
   if (t.length < 24 || t.length > 64) {
     btn.hidden = true;
+    document.getElementById('web').hidden = true;
     document.getElementById('msg').hidden = true;
     document.getElementById('note').hidden = true;
     document.getElementById('bad').hidden = false;
     return;
   }
+  document.getElementById('web').href = 'https://app.splitledger.workers.dev/?member=' + t;
   var android = /android/i.test(navigator.userAgent);
   if (android) {
     var fallback = encodeURIComponent('https://github.com/knownpankaj/SplitLedger/releases/latest');
